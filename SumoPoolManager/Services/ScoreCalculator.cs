@@ -32,41 +32,97 @@ namespace SumoPoolManager.Services
 
             var results = await _webScrapper.GetBashoResults(bashoId, day);
 
-            if (!results.Any())
+            if (!results.SelectMany(result => result.Winners).Any())
                 return scoreParticipant;
 
             scoreParticipant = participantsWithoutScore;
+            foreach (var participant in scoreParticipant)
+            {
+                participant.Score = 0;
+                participant.SubstitutionDetails.Clear();
+                foreach (var rikishi in participant.Rikishis)
+                    rikishi.Score = 0;
+            }
 
             for (short currentDay = 1; currentDay <= day; currentDay++)
             {
                 _logger.LogInformation("Day: {Day}", currentDay);
+                var dayResults = results.FirstOrDefault(result => result.Day == currentDay);
                 foreach (var participant in scoreParticipant)
                 {
-                    participant.Score += GetScoreForTheDayForParticipant(results, currentDay, participant);
-                    _logger.LogInformation("Participant {ParticipantName}'s score is {Score} so far on day {Day}", participant.Name, participant.Score, currentDay);
+                    if (dayResults is not null)
+                        GetScoreForTheDayForParticipant(dayResults, currentDay, participant);
                 }
                 _logger.LogInformation("End of day: {Day}", currentDay);
+            }
+
+            foreach (var participant in scoreParticipant)
+            {
+                ApplyReplacements(participant, results.FirstOrDefault(result => result.Day == day), day);
+                _logger.LogInformation("Participant {ParticipantName}'s score is {Score} through day {Day}", participant.Name, participant.Score, day);
             }
 
             return scoreParticipant;
         }
 
-        private static short GetScoreForTheDayForParticipant(List<WinnerOnDay> results, short i, Participant participant)
+        private static void GetScoreForTheDayForParticipant(BashoDayResults results, short day, Participant participant)
         {
-            short scoreForTheDay = 0;
             foreach (var rikishi in participant.Rikishis)
             {
-                if (rikishi.DayOfEntry > i)
+                if (rikishi.DayOfEntry > day)
                     continue;
 
-                if (results.Any(r => string.Equals(r.Name.Trim(), rikishi.Name.Trim(), StringComparison.InvariantCultureIgnoreCase) && r.Day == i))
-                {
-                    scoreForTheDay++;
+                if (results.Winners.Any(winner => string.Equals(winner.Trim(), rikishi.Name.Trim(), StringComparison.InvariantCultureIgnoreCase)))
                     rikishi.Score++;
+            }
+        }
+
+        private void ApplyReplacements(Participant participant, BashoDayResults? selectedDayResults, short day)
+        {
+            var starters = participant.Rikishis.Where(rikishi => !rikishi.IsReplacement).ToList();
+            var replacements = participant.Rikishis.Where(rikishi => rikishi.IsReplacement).Take(2).ToList();
+            var starterNames = starters.Select(rikishi => rikishi.Name.Trim()).ToHashSet(StringComparer.InvariantCultureIgnoreCase);
+            var usedReplacements = new HashSet<Rikishi>();
+
+            if (selectedDayResults?.HasSchedule == true)
+            {
+                foreach (var starter in starters)
+                {
+                    if (starter.DayOfEntry > day || IsPresent(selectedDayResults, starter.Name))
+                        continue;
+
+                    var replacement = replacements.FirstOrDefault(candidate =>
+                        !usedReplacements.Contains(candidate)
+                        && candidate.DayOfEntry <= day
+                        && !starterNames.Contains(candidate.Name.Trim()));
+                    if (replacement is null)
+                    {
+                        participant.SubstitutionDetails.Add($"Aucun remplaçant disponible pour {starter.Name}");
+                        _logger.LogInformation("No replacement available for absent rikishi {InjuredRikishi} in participant {ParticipantName}'s pool", starter.Name, participant.Name);
+                        continue;
+                    }
+
+                    starter.Score = 0;
+                    usedReplacements.Add(replacement);
+                    var substitution = $"Je remplace {starter.Name} par {replacement.Name}";
+                    participant.SubstitutionDetails.Add(substitution);
+                    _logger.LogInformation("Je remplace {InjuredRikishi} par {ReplacementRikishi} pour le participant {ParticipantName}", starter.Name, replacement.Name, participant.Name);
                 }
             }
 
-            return scoreForTheDay;
+            foreach (var replacement in replacements)
+            {
+                if (!usedReplacements.Contains(replacement))
+                    replacement.Score = 0;
+            }
+
+            participant.Score = checked((short)(starters.Sum(rikishi => rikishi.Score)
+                + usedReplacements.Sum(rikishi => rikishi.Score)));
+        }
+
+        private static bool IsPresent(BashoDayResults results, string rikishiName)
+        {
+            return results.RikishisPresent.Any(name => string.Equals(name.Trim(), rikishiName.Trim(), StringComparison.InvariantCultureIgnoreCase));
         }
     }
 }

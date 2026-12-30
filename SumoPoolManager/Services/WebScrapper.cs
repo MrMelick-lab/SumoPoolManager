@@ -25,12 +25,12 @@ namespace SumoPoolManager.Services
         /// <param name="bashoId">The tournament identifier in YYYYMM format.</param>
         /// <param name="day">The last tournament day to retrieve, from 1 to 15.</param>
         /// <returns>The winners for each requested day.</returns>
-        public async Task<List<WinnerOnDay>> GetBashoResults(string bashoId, short day)
+        public async Task<List<BashoDayResults>> GetBashoResults(string bashoId, short day)
         {
             if (string.IsNullOrWhiteSpace(bashoId) || day < 1 || day > 15)
-                return new List<WinnerOnDay>();
+                return new List<BashoDayResults>();
 
-            var results = new List<WinnerOnDay>();
+            var results = new List<BashoDayResults>();
             var client = _httpClientFactory.CreateClient("SumoBasho");
             var encodedBashoId = Uri.EscapeDataString(bashoId);
 
@@ -44,13 +44,22 @@ namespace SumoPoolManager.Services
                     continue;
                 }
 
+                if (response.Torikumi.Count == 0)
+                    continue;
+
+                var dayResults = new BashoDayResults { Day = currentDay, HasSchedule = true };
                 foreach (var match in response.Torikumi)
                 {
+                    if (!string.IsNullOrWhiteSpace(match.EastShikona))
+                        dayResults.RikishisPresent.Add(match.EastShikona);
+                    if (!string.IsNullOrWhiteSpace(match.WestShikona))
+                        dayResults.RikishisPresent.Add(match.WestShikona);
                     if (!string.IsNullOrWhiteSpace(match.WinnerEn))
-                        results.Add(new WinnerOnDay { Day = currentDay, Name = match.WinnerEn });
+                        dayResults.Winners.Add(match.WinnerEn);
                 }
 
-                var winnersOfTheDay = string.Join(", ", results.Where(w => w.Day == currentDay).Select(w => w.Name));
+                results.Add(dayResults);
+                var winnersOfTheDay = string.Join(", ", dayResults.Winners);
                 _logger.LogInformation("Winners of day {Day}: {Winners}", currentDay, winnersOfTheDay);
             }
 
@@ -65,6 +74,12 @@ namespace SumoPoolManager.Services
 
         private sealed class TorikumiMatch
         {
+            [JsonPropertyName("eastShikona")]
+            public string? EastShikona { get; set; }
+
+            [JsonPropertyName("westShikona")]
+            public string? WestShikona { get; set; }
+
             [JsonPropertyName("winnerEn")]
             public string? WinnerEn { get; set; }
         }

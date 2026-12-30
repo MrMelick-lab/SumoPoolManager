@@ -20,6 +20,7 @@ namespace SumoPoolUI
             listScore.Columns.Add("Name", 120);
             listScore.Columns.Add("Score", 50);
             listScore.Columns.Add("Rikishi", 550);
+            listScore.Columns.Add("Remplacements", 350);
         }
 
         private async void btnCalculerScore_Click(object sender, EventArgs e)
@@ -42,11 +43,12 @@ namespace SumoPoolUI
             var records = new List<Records>();
             foreach (var particiant in orderedResults)
             {
-                AddItem(particiant.Name, particiant.Score, particiant.Rikishis);
+                var substitutions = string.Join("; ", particiant.SubstitutionDetails);
+                AddItem(particiant.Name, particiant.Score, particiant.Rikishis, substitutions);
                 var listofRikishiNames = particiant.Rikishis.Select(r => r.NameAndScore);
                 listofRikishiNames = listofRikishiNames.Order();
                 var rikishisNameAndScores = string.Join(", ", listofRikishiNames);
-                records.Add(new() { Name = particiant.Name, Score = particiant.Score, RikihisNameAndScores = rikishisNameAndScores });
+                records.Add(new() { Name = particiant.Name, Score = particiant.Score, RikihisNameAndScores = rikishisNameAndScores, Substitutions = substitutions });
             }
             listScore.Refresh();
             CsvConfiguration config = new(CultureInfo.InvariantCulture);
@@ -59,13 +61,14 @@ namespace SumoPoolUI
             lblCalculEnCours.Visible = false;
 
         }
-        private void AddItem(string name, int score, List<Rikishi> rikishis)
+        private void AddItem(string name, int score, List<Rikishi> rikishis, string substitutions = "")
         {
             var item = new ListViewItem(name);
             item.SubItems.Add(score.ToString());
             var listofRikishiNames = rikishis.Select(r => r.NameAndScore);
             listofRikishiNames = listofRikishiNames.Order();
             item.SubItems.Add(string.Join(", ", listofRikishiNames));
+            item.SubItems.Add(substitutions);
             listScore.Items.Add(item);
         }
 
@@ -94,6 +97,12 @@ namespace SumoPoolUI
                             new() { Name= record.Maegashira12To17 }
                         ]
                     };
+                    foreach (var replacementName in new[] { record.RikishiReplacement1, record.RikishiReplacement2 })
+                    {
+                        if (!string.IsNullOrWhiteSpace(replacementName))
+                            participant.Rikishis.Add(new() { Name = replacementName, IsReplacement = true });
+                    }
+
                     Pool.Participants.Add(participant);
                     AddItem(participant.Name, participant.Score, participant.Rikishis);
                     listScore.Refresh();
