@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using SumoPoolManager.Models;
 using System.Net.Http.Json;
-using System.Text.Json.Serialization;
 
 namespace SumoPoolManager.Services
 {
@@ -61,24 +60,6 @@ namespace SumoPoolManager.Services
             }
 
             return results;
-        }
-
-        private sealed class TorikumiResponse
-        {
-            [JsonPropertyName("torikumi")]
-            public List<TorikumiMatch>? Torikumi { get; set; }
-        }
-
-        private sealed class TorikumiMatch
-        {
-            [JsonPropertyName("eastShikona")]
-            public string? EastShikona { get; set; }
-
-            [JsonPropertyName("westShikona")]
-            public string? WestShikona { get; set; }
-
-            [JsonPropertyName("winnerEn")]
-            public string? WinnerEn { get; set; }
         }
     }
 }

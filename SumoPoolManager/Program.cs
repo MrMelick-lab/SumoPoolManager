@@ -72,7 +72,8 @@ static IOrderedEnumerable<PresentationResult> OrderAndMapResulsForPresentation(L
         presentationResut.Add(new PresentationResult
         {
             Name = result.Name,
-            Score = result.Score
+            Score = result.Score,
+            Substitutions = string.Join("; ", result.SubstitutionDetails)
         });
     }
     return presentationResut.OrderByDescending(x => x.Score).ThenBy(x => x.Name);

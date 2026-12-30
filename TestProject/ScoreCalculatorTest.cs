@@ -137,7 +137,8 @@ namespace TestProject
                 }
             ]);
 
-            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay([participant], "202301", 2);
+            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay(
+                [participant], "202301", 2, ["Injured"]);
 
             results[0].Score.Should().Be(2);
             participant.Rikishis[0].Score.Should().Be(0);
@@ -161,6 +162,7 @@ namespace TestProject
                     new() { Name = "SecondReplacement", IsReplacement = true }
                 ]
             };
+            _logger.IsEnabled(LogLevel.Information).Returns(true);
             _webScrapper.GetBashoResults("202301", 2).Returns(
             [
                 new() { Day = 1, Winners = ["Injured1", "Injured2", "Injured3", "FirstReplacement", "SecondReplacement"] },
@@ -173,7 +175,8 @@ namespace TestProject
                 }
             ]);
 
-            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay([participant], "202301", 2);
+            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay(
+                [participant], "202301", 2, ["Injured2", "Injured1", "Injured3"]);
 
             results[0].Score.Should().Be(4);
             participant.Rikishis[0].Score.Should().Be(0);
@@ -181,10 +184,16 @@ namespace TestProject
             participant.Rikishis[2].Score.Should().Be(1);
             participant.Rikishis[4].Score.Should().Be(2);
             participant.Rikishis[5].Score.Should().Be(1);
+            participant.SubstitutionDetails.Should().Contain(detail => detail.Contains("SecondReplacement : son total de 1 point est compté", StringComparison.Ordinal));
             participant.SubstitutionDetails.Should().Equal(
-                "Je remplace Injured1 par FirstReplacement",
-                "Je remplace Injured2 par SecondReplacement",
+                "Je remplace Injured2 par FirstReplacement : son total de 2 points est compté",
+                "Je remplace Injured1 par SecondReplacement : son total de 1 point est compté",
                 "Aucun remplaçant disponible pour Injured3");
+            _logger.ReceivedCalls().Any(call =>
+                call.GetMethodInfo().Name == "Log"
+                && call.GetArguments()[2]?.ToString()?.Contains("SecondReplacement", StringComparison.Ordinal) == true
+                && call.GetArguments()[2]?.ToString()?.Contains("1 points is counted", StringComparison.Ordinal) == true)
+                .Should().BeTrue();
         }
 
         [Fact]
@@ -212,12 +221,91 @@ namespace TestProject
                 }
             ]);
 
-            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay([participant], "202301", 1);
+            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay(
+                [participant], "202301", 1, ["Injured"]);
 
             results[0].Score.Should().Be(1);
             participant.Rikishis[0].Score.Should().Be(0);
             participant.Rikishis[2].Score.Should().Be(0);
             participant.Rikishis[3].Score.Should().Be(1);
+        }
+
+        [Fact]
+        public async Task GivenReturnedStarterIsRemovedFromManualInjuryList_ShouldCountItsOwnScore()
+        {
+            var participant = new Participant
+            {
+                Name = "Participant",
+                Rikishis =
+                [
+                    new() { Name = "Starter" },
+                    new() { Name = "Replacement", IsReplacement = true }
+                ]
+            };
+            _logger.IsEnabled(LogLevel.Information).Returns(true);
+            _webScrapper.GetBashoResults("202301", 3).Returns(
+            [
+                new() { Day = 1, Winners = ["Starter", "Replacement"] },
+                new()
+                {
+                    Day = 2,
+                    HasSchedule = true,
+                    Winners = ["Replacement"],
+                    RikishisPresent = ["Replacement"]
+                },
+                new()
+                {
+                    Day = 3,
+                    HasSchedule = true,
+                    Winners = ["Starter", "Replacement"],
+                    RikishisPresent = ["Starter", "Replacement"]
+                }
+            ]);
+
+            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay(
+                [participant], "202301", 3, []);
+
+            results[0].Score.Should().Be(2);
+            participant.Rikishis[0].Score.Should().Be(2);
+            participant.Rikishis[1].Score.Should().Be(0);
+            participant.SubstitutionDetails.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task GivenReplacementAlreadyUsed_ShouldNotReuseItForAnotherAbsentStarter()
+        {
+            var participant = new Participant
+            {
+                Name = "Participant",
+                Rikishis =
+                [
+                    new() { Name = "Injured1" },
+                    new() { Name = "Injured2" },
+                    new() { Name = "Replacement", IsReplacement = true }
+                ]
+            };
+            _webScrapper.GetBashoResults("202301", 2).Returns(
+            [
+                new() { Day = 1, Winners = ["Injured1", "Injured2", "Replacement"] },
+                new()
+                {
+                    Day = 2,
+                    HasSchedule = true,
+                    Winners = ["Replacement"],
+                    RikishisPresent = ["Replacement"]
+                }
+            ]);
+
+            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay(
+                [participant], "202301", 2, ["Injured1", "Injured2"]);
+
+            results[0].Score.Should().Be(3);
+            participant.Rikishis[0].Score.Should().Be(0);
+            participant.Rikishis[1].Score.Should().Be(1);
+            participant.Rikishis[2].Score.Should().Be(2);
+            participant.SubstitutionDetails.Should().Equal(
+                "Je remplace Injured1 par Replacement : son total de 2 points est compté",
+                "Aucun remplaçant disponible pour Injured2");
         }
 
         private static List<BashoDayResults> ConvertLegacyResults(List<WinnerOnDay> results)

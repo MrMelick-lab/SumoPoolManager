@@ -50,10 +50,15 @@ namespace SumoPoolUI
             exportShortResultsMenuItem.Enabled = false;
             exportLongResultsMenuItem.Enabled = false;
             Pool.TimestampId = txtPool.Text;
+            var injuredRikishiChronological = txtBlesses.Lines
+                .Select(name => name.Trim())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .ToList();
             var resultatsNotOrdrered = await ScoreCalculator.CalculateScoreForPoolUntilSelectedDay(
                 Pool.Participants,
                 Pool.TimestampId,
-                Convert.ToInt16(cboJour.SelectedItem));
+                Convert.ToInt16(cboJour.SelectedItem),
+                injuredRikishiChronological);
             var orderedResults = resultatsNotOrdrered.OrderByDescending(x => x.Score).ThenBy(x => x.Name).ToList();
             listScore.Items.Clear();
             var records = new List<Records>();
@@ -152,6 +157,7 @@ namespace SumoPoolUI
                 using var csv = new CsvReader(poolStream, CultureInfo.InvariantCulture);
                 var records = csv.GetRecords<CsvRecords>().ToList();
                 Pool = new();
+                txtBlesses.Clear();
                 lastResults.Clear();
                 exportShortResultsMenuItem.Enabled = false;
                 exportLongResultsMenuItem.Enabled = false;

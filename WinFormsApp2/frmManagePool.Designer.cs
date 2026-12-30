@@ -37,6 +37,8 @@
             ouvrirUnPoolCsvToolStripMenuItem = new ToolStripMenuItem();
             listScore = new ListView();
             txtPool = new TextBox();
+            lblBlesses = new Label();
+            txtBlesses = new TextBox();
             lblCalculEnCours = new Label();
             menuStrip1.SuspendLayout();
             SuspendLayout();
@@ -101,9 +103,9 @@
             // listScore
             // 
             listScore.HeaderStyle = ColumnHeaderStyle.Nonclickable;
-            listScore.Location = new Point(22, 75);
+            listScore.Location = new Point(22, 145);
             listScore.Name = "listScore";
-            listScore.Size = new Size(1360, 735);
+            listScore.Size = new Size(1360, 665);
             listScore.TabIndex = 7;
             listScore.UseCompatibleStateImageBehavior = false;
             // 
@@ -113,7 +115,27 @@
             txtPool.Name = "txtPool";
             txtPool.Size = new Size(116, 23);
             txtPool.TabIndex = 8;
-            // 
+            //
+            // lblBlesses
+            //
+            lblBlesses.AutoSize = false;
+            lblBlesses.Location = new Point(520, 63);
+            lblBlesses.Name = "lblBlesses";
+            lblBlesses.Size = new Size(316, 36);
+            lblBlesses.TabIndex = 10;
+            lblBlesses.Text = "Blessés (un nom par ligne;\r\nancien en premier, retirer au retour) :";
+            //
+            // txtBlesses
+            //
+            txtBlesses.AcceptsReturn = true;
+            txtBlesses.Location = new Point(845, 29);
+            txtBlesses.Multiline = true;
+            txtBlesses.Name = "txtBlesses";
+            txtBlesses.ScrollBars = ScrollBars.Vertical;
+            txtBlesses.Size = new Size(537, 105);
+            txtBlesses.TabIndex = 11;
+            txtBlesses.WordWrap = false;
+            //
             // lblCalculEnCours
             // 
             lblCalculEnCours.AutoSize = true;
@@ -130,6 +152,8 @@
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1394, 822);
             Controls.Add(lblCalculEnCours);
+            Controls.Add(txtBlesses);
+            Controls.Add(lblBlesses);
             Controls.Add(txtPool);
             Controls.Add(listScore);
             Controls.Add(btnCalculerScore);
@@ -155,6 +179,8 @@
         private ListView listScore;
         private ToolStripMenuItem ouvrirUnPoolCsvToolStripMenuItem;
         private TextBox txtPool;
+        private Label lblBlesses;
+        private TextBox txtBlesses;
         private Label lblCalculEnCours;
     }
 }

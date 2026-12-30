@@ -17,8 +17,13 @@ namespace SumoPoolManager.Services
         /// <param name="participantsWithoutScore">The pool participants to score.</param>
         /// <param name="bashoId">The tournament identifier in YYYYMM format.</param>
         /// <param name="day">The last tournament day to calculate, from 1 to 15.</param>
+        /// <param name="injuredRikishiChronological">Injured rikishi names in injury order, oldest injury first.</param>
         /// <returns>The participants with their scores updated through the selected day.</returns>
-        public async Task<List<Participant>> CalculateScoreForPoolUntilSelectedDay(List<Participant> participantsWithoutScore, string bashoId, short day)
+        public async Task<List<Participant>> CalculateScoreForPoolUntilSelectedDay(
+            List<Participant> participantsWithoutScore,
+            string bashoId,
+            short day,
+            IReadOnlyList<string>? injuredRikishiChronological = null)
         {
             var scoreParticipant = new List<Participant>();
             if (participantsWithoutScore is null || participantsWithoutScore.Count == 0 || string.IsNullOrWhiteSpace(bashoId) || day < 1 || day > 15)
@@ -52,9 +57,10 @@ namespace SumoPoolManager.Services
                     _logger.LogInformation("End of day: {Day}", currentDay);
             }
 
+            var injuredRikishi = injuredRikishiChronological ?? [];
             foreach (var participant in scoreParticipant)
             {
-                ApplyReplacements(participant, results.FirstOrDefault(result => result.Day == day), day);
+                ApplyReplacements(participant, injuredRikishi, day);
                 if (_logger.IsEnabled(LogLevel.Information))
                     _logger.LogInformation("Participant {ParticipantName}'s score is {Score} through day {Day}", participant.Name, participant.Score, day);
             }
@@ -74,39 +80,44 @@ namespace SumoPoolManager.Services
             }
         }
 
-        private void ApplyReplacements(Participant participant, BashoDayResults? selectedDayResults, short day)
+        private void ApplyReplacements(Participant participant, IReadOnlyList<string> injuredRikishiChronological, short day)
         {
             var starters = participant.Rikishis.Where(rikishi => !rikishi.IsReplacement).ToList();
             var replacements = participant.Rikishis.Where(rikishi => rikishi.IsReplacement).Take(2).ToList();
             var starterNames = starters.Select(rikishi => rikishi.Name.Trim()).ToHashSet(StringComparer.InvariantCultureIgnoreCase);
             var usedReplacements = new HashSet<Rikishi>();
+            var injuredStarters = new List<Rikishi>();
+            var matchedInjuredStarters = new HashSet<Rikishi>();
 
-            if (selectedDayResults?.HasSchedule == true)
+            foreach (var injuredName in injuredRikishiChronological)
             {
-                foreach (var starter in starters)
+                var injuredStarter = starters.FirstOrDefault(starter =>
+                    string.Equals(starter.Name.Trim(), injuredName.Trim(), StringComparison.InvariantCultureIgnoreCase));
+                if (injuredStarter is not null && injuredStarter.DayOfEntry <= day && matchedInjuredStarters.Add(injuredStarter))
+                    injuredStarters.Add(injuredStarter);
+            }
+
+            foreach (var starter in injuredStarters)
+            {
+                var replacement = replacements.FirstOrDefault(candidate =>
+                    !usedReplacements.Contains(candidate)
+                    && candidate.DayOfEntry <= day
+                    && !starterNames.Contains(candidate.Name.Trim()));
+                if (replacement is null)
                 {
-                    if (starter.DayOfEntry > day || IsPresent(selectedDayResults, starter.Name))
-                        continue;
-
-                    var replacement = replacements.FirstOrDefault(candidate =>
-                        !usedReplacements.Contains(candidate)
-                        && candidate.DayOfEntry <= day
-                        && !starterNames.Contains(candidate.Name.Trim()));
-                    if (replacement is null)
-                    {
-                        participant.SubstitutionDetails.Add($"Aucun remplaçant disponible pour {starter.Name}");
-                        if (_logger.IsEnabled(LogLevel.Information))
-                            _logger.LogInformation("No replacement available for absent rikishi {InjuredRikishi} in participant {ParticipantName}'s pool", starter.Name, participant.Name);
-                        continue;
-                    }
-
-                    starter.Score = 0;
-                    usedReplacements.Add(replacement);
-                    var substitution = $"Je remplace {starter.Name} par {replacement.Name}";
-                    participant.SubstitutionDetails.Add(substitution);
+                    participant.SubstitutionDetails.Add($"Aucun remplaçant disponible pour {starter.Name}");
                     if (_logger.IsEnabled(LogLevel.Information))
-                        _logger.LogInformation("Je remplace {InjuredRikishi} par {ReplacementRikishi} pour le participant {ParticipantName}", starter.Name, replacement.Name, participant.Name);
+                        _logger.LogInformation("No replacement available for manually listed injured rikishi {InjuredRikishi} in participant {ParticipantName}'s pool", starter.Name, participant.Name);
+                    continue;
                 }
+
+                starter.Score = 0;
+                usedReplacements.Add(replacement);
+                var pointsLabel = replacement.Score == 1 ? "point" : "points";
+                var substitution = $"Je remplace {starter.Name} par {replacement.Name} : son total de {replacement.Score} {pointsLabel} est compté";
+                participant.SubstitutionDetails.Add(substitution);
+                if (_logger.IsEnabled(LogLevel.Information))
+                    _logger.LogInformation("Replacement {ReplacementRikishi} replaces manually listed injured rikishi {InjuredRikishi} for participant {ParticipantName}; its cumulative score of {ReplacementScore} points is counted", replacement.Name, starter.Name, participant.Name, replacement.Score);
             }
 
             foreach (var replacement in replacements)
@@ -119,9 +130,6 @@ namespace SumoPoolManager.Services
                 + usedReplacements.Sum(rikishi => rikishi.Score)));
         }
 
-        private static bool IsPresent(BashoDayResults results, string rikishiName)
-        {
-            return results.RikishisPresent.Any(name => string.Equals(name.Trim(), rikishiName.Trim(), StringComparison.InvariantCultureIgnoreCase));
-        }
+
     }
 }
