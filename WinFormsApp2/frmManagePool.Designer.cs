@@ -1,6 +1,6 @@
 ﻿namespace SumoPoolUI
 {
-    partial class frmManagePool
+    partial class FrmManagePool
     {
         /// <summary>
         /// Required designer variable.
@@ -33,7 +33,7 @@
             btnCalculerScore = new Button();
             fileDialogPool = new OpenFileDialog();
             menuStrip1 = new MenuStrip();
-            Menu = new ToolStripMenuItem();
+            menuToolStripMenuItem = new ToolStripMenuItem();
             ouvrirUnPoolCsvToolStripMenuItem = new ToolStripMenuItem();
             listScore = new ListView();
             txtPool = new TextBox();
@@ -67,7 +67,7 @@
             btnCalculerScore.TabIndex = 5;
             btnCalculerScore.Text = "Calculer scores pour le jour";
             btnCalculerScore.UseVisualStyleBackColor = true;
-            btnCalculerScore.Click += btnCalculerScore_Click;
+            btnCalculerScore.Click += BtnCalculerScore_Click;
             // 
             // fileDialogPool
             // 
@@ -77,26 +77,26 @@
             // 
             // menuStrip1
             // 
-            menuStrip1.Items.AddRange(new ToolStripItem[] { Menu });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { menuToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new Size(1394, 24);
             menuStrip1.TabIndex = 6;
             menuStrip1.Text = "menuStrip1";
             // 
-            // Menu
+            // menuToolStripMenuItem
             // 
-            Menu.DropDownItems.AddRange(new ToolStripItem[] { ouvrirUnPoolCsvToolStripMenuItem });
-            Menu.Name = "Menu";
-            Menu.Size = new Size(50, 20);
-            Menu.Text = "Menu";
+            menuToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { ouvrirUnPoolCsvToolStripMenuItem });
+            menuToolStripMenuItem.Name = "menuToolStripMenuItem";
+            menuToolStripMenuItem.Size = new Size(50, 20);
+            menuToolStripMenuItem.Text = "Menu";
             // 
             // ouvrirUnPoolCsvToolStripMenuItem
             // 
             ouvrirUnPoolCsvToolStripMenuItem.Name = "ouvrirUnPoolCsvToolStripMenuItem";
             ouvrirUnPoolCsvToolStripMenuItem.Size = new Size(171, 22);
             ouvrirUnPoolCsvToolStripMenuItem.Text = "Ouvrir un pool csv";
-            ouvrirUnPoolCsvToolStripMenuItem.Click += ouvrirUnPoolCsvToolStripMenuItem_Click;
+            ouvrirUnPoolCsvToolStripMenuItem.Click += OuvrirUnPoolCsvToolStripMenuItem_Click;
             // 
             // listScore
             // 
@@ -151,7 +151,7 @@
         private Button btnCalculerScore;
         private OpenFileDialog fileDialogPool;
         private MenuStrip menuStrip1;
-        private ToolStripMenuItem Menu;
+        private ToolStripMenuItem menuToolStripMenuItem;
         private ListView listScore;
         private ToolStripMenuItem ouvrirUnPoolCsvToolStripMenuItem;
         private TextBox txtPool;

@@ -8,16 +8,10 @@ namespace SumoPoolManager.Services
     /// <summary>
     /// Retrieves tournament results from the Sumo API.
     /// </summary>
-    public class WebScrapper : IWebScrapper
+    public class WebScrapper(IHttpClientFactory httpClientFactory, ILogger<WebScrapper> logger) : IWebScrapper
     {
-        private readonly IHttpClientFactory _httpClientFactory;
-        private readonly ILogger<WebScrapper> _logger;
-
-        public WebScrapper(IHttpClientFactory httpClientFactory, ILogger<WebScrapper> logger)
-        {
-            _httpClientFactory = httpClientFactory;
-            _logger = logger;
-        }
+        private readonly IHttpClientFactory _httpClientFactory = httpClientFactory;
+        private readonly ILogger<WebScrapper> _logger = logger;
 
         /// <summary>
         /// Gets completed Makuuchi bout winners up to and including the specified day.
@@ -28,7 +22,7 @@ namespace SumoPoolManager.Services
         public async Task<List<BashoDayResults>> GetBashoResults(string bashoId, short day)
         {
             if (string.IsNullOrWhiteSpace(bashoId) || day < 1 || day > 15)
-                return new List<BashoDayResults>();
+                return [];
 
             var results = new List<BashoDayResults>();
             var client = _httpClientFactory.CreateClient("SumoBasho");
@@ -59,8 +53,11 @@ namespace SumoPoolManager.Services
                 }
 
                 results.Add(dayResults);
-                var winnersOfTheDay = string.Join(", ", dayResults.Winners);
-                _logger.LogInformation("Winners of day {Day}: {Winners}", currentDay, winnersOfTheDay);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    var winnersOfTheDay = string.Join(", ", dayResults.Winners);
+                    _logger.LogInformation("Winners of day {Day}: {Winners}", currentDay, winnersOfTheDay);
+                }
             }
 
             return results;

@@ -6,16 +6,10 @@ namespace SumoPoolManager.Services
     /// <summary>
     /// Service class used to calcute the score using a list of particiants and the results obtained from the injected WebScrapper
     /// </summary>
-    public class ScoreCalculator : IScoreCalculator
+    public class ScoreCalculator(IWebScrapper webScrapper, ILogger<ScoreCalculator> logger) : IScoreCalculator
     {
-        private readonly IWebScrapper _webScrapper;
-        private readonly ILogger<ScoreCalculator> _logger;
-
-        public ScoreCalculator(IWebScrapper webScrapper, ILogger<ScoreCalculator> logger)
-        {
-            _webScrapper = webScrapper;
-            _logger = logger;
-        }
+        private readonly IWebScrapper _webScrapper = webScrapper;
+        private readonly ILogger<ScoreCalculator> _logger = logger;
 
         /// <summary>
         /// Calculates participant scores using results through the specified tournament day.
@@ -27,7 +21,7 @@ namespace SumoPoolManager.Services
         public async Task<List<Participant>> CalculateScoreForPoolUntilSelectedDay(List<Participant> participantsWithoutScore, string bashoId, short day)
         {
             var scoreParticipant = new List<Participant>();
-            if (participantsWithoutScore?.Any() != true || string.IsNullOrWhiteSpace(bashoId) || day < 1 || day > 15)
+            if (participantsWithoutScore is null || participantsWithoutScore.Count == 0 || string.IsNullOrWhiteSpace(bashoId) || day < 1 || day > 15)
                 return scoreParticipant;
 
             var results = await _webScrapper.GetBashoResults(bashoId, day);
@@ -46,20 +40,23 @@ namespace SumoPoolManager.Services
 
             for (short currentDay = 1; currentDay <= day; currentDay++)
             {
-                _logger.LogInformation("Day: {Day}", currentDay);
+                if (_logger.IsEnabled(LogLevel.Information))
+                    _logger.LogInformation("Day: {Day}", currentDay);
                 var dayResults = results.FirstOrDefault(result => result.Day == currentDay);
                 foreach (var participant in scoreParticipant)
                 {
                     if (dayResults is not null)
                         GetScoreForTheDayForParticipant(dayResults, currentDay, participant);
                 }
-                _logger.LogInformation("End of day: {Day}", currentDay);
+                if (_logger.IsEnabled(LogLevel.Information))
+                    _logger.LogInformation("End of day: {Day}", currentDay);
             }
 
             foreach (var participant in scoreParticipant)
             {
                 ApplyReplacements(participant, results.FirstOrDefault(result => result.Day == day), day);
-                _logger.LogInformation("Participant {ParticipantName}'s score is {Score} through day {Day}", participant.Name, participant.Score, day);
+                if (_logger.IsEnabled(LogLevel.Information))
+                    _logger.LogInformation("Participant {ParticipantName}'s score is {Score} through day {Day}", participant.Name, participant.Score, day);
             }
 
             return scoreParticipant;
@@ -98,7 +95,8 @@ namespace SumoPoolManager.Services
                     if (replacement is null)
                     {
                         participant.SubstitutionDetails.Add($"Aucun remplaçant disponible pour {starter.Name}");
-                        _logger.LogInformation("No replacement available for absent rikishi {InjuredRikishi} in participant {ParticipantName}'s pool", starter.Name, participant.Name);
+                        if (_logger.IsEnabled(LogLevel.Information))
+                            _logger.LogInformation("No replacement available for absent rikishi {InjuredRikishi} in participant {ParticipantName}'s pool", starter.Name, participant.Name);
                         continue;
                     }
 
@@ -106,7 +104,8 @@ namespace SumoPoolManager.Services
                     usedReplacements.Add(replacement);
                     var substitution = $"Je remplace {starter.Name} par {replacement.Name}";
                     participant.SubstitutionDetails.Add(substitution);
-                    _logger.LogInformation("Je remplace {InjuredRikishi} par {ReplacementRikishi} pour le participant {ParticipantName}", starter.Name, replacement.Name, participant.Name);
+                    if (_logger.IsEnabled(LogLevel.Information))
+                        _logger.LogInformation("Je remplace {InjuredRikishi} par {ReplacementRikishi} pour le participant {ParticipantName}", starter.Name, replacement.Name, participant.Name);
                 }
             }
 

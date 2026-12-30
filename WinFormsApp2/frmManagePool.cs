@@ -8,17 +8,17 @@ using System.ComponentModel;
 
 namespace SumoPoolUI
 {
-    public partial class frmManagePool : Form
+    public partial class FrmManagePool : Form
     {
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public Pool? Pool { get; set; } = new();
+        public Pool Pool { get; set; } = new();
 
         private readonly IScoreCalculator ScoreCalculator;
         private readonly ToolStripMenuItem exportShortResultsMenuItem;
         private readonly ToolStripMenuItem exportLongResultsMenuItem;
-        private List<Records> lastResults = new();
+        private List<Records> lastResults = [];
 
-        public frmManagePool(IScoreCalculator scoreCalculator)
+        public FrmManagePool(IScoreCalculator scoreCalculator)
         {
             InitializeComponent();
             ScoreCalculator = scoreCalculator;
@@ -26,9 +26,9 @@ namespace SumoPoolUI
             exportShortResultsMenuItem.Click += ExportShortResultsAsText_Click;
             exportLongResultsMenuItem = new("Exporter les résultats (format long)...") { Enabled = false };
             exportLongResultsMenuItem.Click += ExportLongResultsAsText_Click;
-            Menu.DropDownItems.Add(new ToolStripSeparator());
-            Menu.DropDownItems.Add(exportShortResultsMenuItem);
-            Menu.DropDownItems.Add(exportLongResultsMenuItem);
+            menuToolStripMenuItem.DropDownItems.Add(new ToolStripSeparator());
+            menuToolStripMenuItem.DropDownItems.Add(exportShortResultsMenuItem);
+            menuToolStripMenuItem.DropDownItems.Add(exportLongResultsMenuItem);
             listScore.View = View.Details; // Display items in a grid
             listScore.Columns.Add("Name", 120);
             listScore.Columns.Add("Score", 50);
@@ -36,7 +36,7 @@ namespace SumoPoolUI
             listScore.Columns.Add("Remplacements", 350);
         }
 
-        private async void btnCalculerScore_Click(object sender, EventArgs e)
+        private async void BtnCalculerScore_Click(object sender, EventArgs e)
         {
             var validationResult = Validation();
             if (!validationResult.IsValid())
@@ -97,7 +97,7 @@ namespace SumoPoolUI
                 DefaultExt = "txt",
                 AddExtension = true,
                 OverwritePrompt = true,
-                FileName = $"resultatPool_{Pool?.TimestampId}_jour{cboJour.SelectedItem}{(shortFormat ? "_court" : string.Empty)}.txt"
+                FileName = $"resultatPool_{Pool.TimestampId}_jour{cboJour.SelectedItem}{(shortFormat ? "_court" : string.Empty)}.txt"
             };
 
             if (saveDialog.ShowDialog(this) != DialogResult.OK)
@@ -105,22 +105,22 @@ namespace SumoPoolUI
 
             var headers = shortFormat
                 ? new[] { "Participant", "Score" }
-                : new[] { "Participant", "Score", "Rikishi", "Remplacements" };
-            var rows = lastResults.Select(result => shortFormat
+                : ["Participant", "Score", "Rikishi", "Remplacements"];
+            List<string[]> rows = lastResults.ConvertAll(result => shortFormat
                 ? new[] { result.Name, result.Score.ToString(CultureInfo.InvariantCulture) }
-                : new[]
-                {
+                :
+                [
                     result.Name,
                     result.Score.ToString(CultureInfo.InvariantCulture),
                     result.RikihisNameAndScores,
                     result.Substitutions
-                }).ToList();
+                ]);
             var widths = Enumerable.Range(0, headers.Length)
                 .Select(column => Math.Max(headers[column].Length, rows.Max(row => row[column].Length)))
                 .ToArray();
             var separator = "+" + string.Join("+", widths.Select(width => new string('-', width + 2))) + "+";
             var builder = new System.Text.StringBuilder();
-            builder.AppendLine($"Pool {Pool?.TimestampId} - Jour {cboJour.SelectedItem}");
+            builder.AppendLine($"Pool {Pool.TimestampId} - Jour {cboJour.SelectedItem}");
             builder.AppendLine();
             builder.AppendLine(separator);
             builder.AppendLine("| " + string.Join(" | ", headers.Select((header, column) => header.PadRight(widths[column]))) + " |");
@@ -144,7 +144,7 @@ namespace SumoPoolUI
             listScore.Items.Add(item);
         }
 
-        private void ouvrirUnPoolCsvToolStripMenuItem_Click(object sender, EventArgs e)
+        private void OuvrirUnPoolCsvToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (fileDialogPool.ShowDialog() == DialogResult.OK)
             {
@@ -191,7 +191,7 @@ namespace SumoPoolUI
             if(!ValidPoolId().IsMatch(txtPool.Text))
                 result.Messages.Add("Veuilez entrer un identifiant de pool valide soit annéjour genre 202309 pour le pool de sepemtre 2023");
 
-            if (Pool?.Participants.Count <= 0)
+            if (Pool.Participants.Count == 0)
                 result.Messages.Add("Veuillez sélection un fichier csv qui contient au moins un participant");
 
             if(cboJour.SelectedItem is null)

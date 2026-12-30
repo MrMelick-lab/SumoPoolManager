@@ -4,7 +4,7 @@ namespace SumoPoolManager.Models
     {
         public short Day { get; set; }
         public bool HasSchedule { get; set; }
-        public List<string> RikishisPresent { get; set; } = new();
-        public List<string> Winners { get; set; } = new();
+        public List<string> RikishisPresent { get; set; } = [];
+        public List<string> Winners { get; set; } = [];
     }
 }

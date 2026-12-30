@@ -12,7 +12,7 @@ namespace TestProject
         {
             var expectedMessages = new List<string> { ArgsValidator.PasDeuxArguments() };
 
-            var result = ArgsValidator.Validate(Array.Empty<string>());
+            var result = ArgsValidator.Validate([]);
 
             result.IsValid().Should().BeFalse();
             result.Messages.Should().BeEquivalentTo(expectedMessages);

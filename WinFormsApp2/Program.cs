@@ -4,9 +4,8 @@ using Polly.Extensions.Http;
 using Polly;
 using SumoPoolManager;
 using SumoPoolManager.Services;
-using SumoPoolUI;
 
-namespace WinFormsApp2
+namespace SumoPoolUI
 {
     internal static class Program
     {
@@ -21,21 +20,21 @@ namespace WinFormsApp2
             var host = CreateHostBuilder().Build();
             ServiceProvider = host.Services;
 
-            Application.Run(ServiceProvider.GetRequiredService<frmManagePool>());
+            Application.Run(ServiceProvider.GetRequiredService<FrmManagePool>());
         }
-        public static IServiceProvider ServiceProvider { get; private set; }
+        public static IServiceProvider ServiceProvider { get; private set; } = null!;
         static IHostBuilder CreateHostBuilder()
         {
             return Host.CreateDefaultBuilder()
-                .ConfigureServices((context, services) => {
+                .ConfigureServices((_, services) => {
                     services.AddSingleton<IWebScrapper, WebScrapper>();
                     services.AddHttpClient("SumoBasho").SetHandlerLifetime(TimeSpan.FromMinutes(5)).AddPolicyHandler(GetRetryPolicy());
                     services.AddTransient<IScoreCalculator, ScoreCalculator>();
-                    services.AddTransient<frmManagePool>();
+                    services.AddTransient<FrmManagePool>();
                 });
         }
 
-        static IAsyncPolicy<HttpResponseMessage> GetRetryPolicy()
+        static Polly.Retry.AsyncRetryPolicy<HttpResponseMessage> GetRetryPolicy()
         {
             return HttpPolicyExtensions
                 .HandleTransientHttpError()
