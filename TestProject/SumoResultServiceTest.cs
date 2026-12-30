@@ -4,17 +4,17 @@ using SumoPoolManager.Services;
 
 namespace TestProject
 {
-    public class WebScrapperTest
+    public class SumoResultServiceTest
     {
         private readonly IHttpClientFactory httpClientFactory;
-        private readonly ILogger<WebScrapper> logger;
-        private readonly WebScrapper webScrapper;
+        private readonly ILogger<SumoResultService> logger;
+        private readonly SumoResultService webScrapper;
 
-        public WebScrapperTest()
+        public SumoResultServiceTest()
         {
             httpClientFactory = Substitute.For<IHttpClientFactory>();
-            logger = Substitute.For<ILogger<WebScrapper>>();
-            webScrapper = new WebScrapper(httpClientFactory, logger);
+            logger = Substitute.For<ILogger<SumoResultService>>();
+            webScrapper = new SumoResultService(httpClientFactory, logger);
         }
 
         [Theory]

@@ -8,19 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="SamplePool202301.json" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="CsvHelper" Version="33.1.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="SamplePool202301.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

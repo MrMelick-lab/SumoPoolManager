@@ -27,7 +27,7 @@ namespace SumoPoolUI
         {
             return Host.CreateDefaultBuilder()
                 .ConfigureServices((_, services) => {
-                    services.AddSingleton<IWebScrapper, WebScrapper>();
+                    services.AddSingleton<ISumoResultService, SumoResultService>();
                     services.AddHttpClient("SumoBasho").SetHandlerLifetime(TimeSpan.FromMinutes(5)).AddPolicyHandler(GetRetryPolicy());
                     services.AddTransient<IScoreCalculator, ScoreCalculator>();
                     services.AddTransient<FrmManagePool>();

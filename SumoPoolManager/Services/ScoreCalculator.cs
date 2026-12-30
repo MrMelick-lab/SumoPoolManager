@@ -6,9 +6,9 @@ namespace SumoPoolManager.Services
     /// <summary>
     /// Service class used to calcute the score using a list of particiants and the results obtained from the injected WebScrapper
     /// </summary>
-    public class ScoreCalculator(IWebScrapper webScrapper, ILogger<ScoreCalculator> logger) : IScoreCalculator
+    public class ScoreCalculator(ISumoResultService webScrapper, ILogger<ScoreCalculator> logger) : IScoreCalculator
     {
-        private readonly IWebScrapper _webScrapper = webScrapper;
+        private readonly ISumoResultService _webScrapper = webScrapper;
         private readonly ILogger<ScoreCalculator> _logger = logger;
 
         /// <summary>

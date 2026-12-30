@@ -7,10 +7,10 @@ namespace SumoPoolManager.Services
     /// <summary>
     /// Retrieves tournament results from the Sumo API.
     /// </summary>
-    public class WebScrapper(IHttpClientFactory httpClientFactory, ILogger<WebScrapper> logger) : IWebScrapper
+    public class SumoResultService(IHttpClientFactory httpClientFactory, ILogger<SumoResultService> logger) : ISumoResultService
     {
         private readonly IHttpClientFactory _httpClientFactory = httpClientFactory;
-        private readonly ILogger<WebScrapper> _logger = logger;
+        private readonly ILogger<SumoResultService> _logger = logger;
 
         /// <summary>
         /// Gets completed Makuuchi bout winners up to and including the specified day.

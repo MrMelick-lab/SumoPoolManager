@@ -7,7 +7,7 @@ namespace TestProject
     public class ScoreCalculatorTest
     {
         private readonly ScoreCalculator _scoreCalculator;
-        private readonly IWebScrapper _webScrapper;
+        private readonly ISumoResultService _webScrapper;
         private readonly Fixture _fixture;
         private readonly List<Participant> _participants = [];
         private readonly List<BashoDayResults> _results202303day1 = [];
@@ -16,7 +16,7 @@ namespace TestProject
 
         public ScoreCalculatorTest()
         {
-            _webScrapper = Substitute.For<IWebScrapper>();
+            _webScrapper = Substitute.For<ISumoResultService>();
             _logger = Substitute.For<ILogger<ScoreCalculator>>();
             _scoreCalculator = new ScoreCalculator(_webScrapper, _logger);
             _fixture = new Fixture();
