@@ -51,7 +51,7 @@ namespace SumoPoolManager.Services
             {
                 using var poolStream = File.OpenRead(args[0]);
                 var pool = JsonSerializer.Deserialize<Pool>(poolStream);
-                if (pool?.Participants.Any() == false || string.IsNullOrEmpty(pool?.TimestampId))
+                if (pool?.Participants.Count == 0 || string.IsNullOrEmpty(pool?.TimestampId))
                 {
                     result.Messages.Add(MessageErreurParam1());
                     return result;

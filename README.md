@@ -67,6 +67,8 @@ _Below is an example of how you can instruct your audience on installing and set
 To use give a valid path to a json file describing the Pool and the day up to calculate the score, it goes from 1 to 15.
 The timestamp id is the identifier of a sumo wrestling tournament with the format YYYYMM. So the basho of new year basho of 2023 wich happens in januray have the id 202301
 
+The pool CSV import supports up to two replacement rikishi per participant (the `RikishiReplacement1` and `RikishiReplacement2` columns). For absent starters on the selected day, the first replacement is assigned to the first absent starter in the starting lineup, then the second replacement to the next absent starter. A replacement already in the starting lineup cannot be used again. If more than two starters are absent, the remaining starters keep their own scores. Substitution details are shown in the results and included in `resultatPool.csv`. JSON pools can use the same rule by adding replacement entries to `Rikishis` and setting `IsReplacement` to `true` on each one.
+
 json schema for the input file in argument:
 {
   "type": "object",
@@ -89,6 +91,9 @@ json schema for the input file in argument:
               "properties": {
                 "Name": {
                   "type": "string"
+                },
+                "IsReplacement": {
+                  "type": "boolean"
                 }
               },
               "required": [

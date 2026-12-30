@@ -1,6 +1,6 @@
 ﻿namespace SumoPoolUI
 {
-    partial class frmManagePool
+    partial class FrmManagePool
     {
         /// <summary>
         /// Required designer variable.
@@ -33,10 +33,12 @@
             btnCalculerScore = new Button();
             fileDialogPool = new OpenFileDialog();
             menuStrip1 = new MenuStrip();
-            Menu = new ToolStripMenuItem();
+            menuToolStripMenuItem = new ToolStripMenuItem();
             ouvrirUnPoolCsvToolStripMenuItem = new ToolStripMenuItem();
             listScore = new ListView();
             txtPool = new TextBox();
+            lblBlesses = new Label();
+            txtBlesses = new TextBox();
             lblCalculEnCours = new Label();
             menuStrip1.SuspendLayout();
             SuspendLayout();
@@ -67,41 +69,43 @@
             btnCalculerScore.TabIndex = 5;
             btnCalculerScore.Text = "Calculer scores pour le jour";
             btnCalculerScore.UseVisualStyleBackColor = true;
-            btnCalculerScore.Click += btnCalculerScore_Click;
+            btnCalculerScore.Click += BtnCalculerScore_Click;
             // 
             // fileDialogPool
             // 
-            fileDialogPool.FileName = "fileDialogPool";
+            fileDialogPool.DefaultExt = "csv";
+            fileDialogPool.Filter = "Fichiers CSV (*.csv)|*.csv";
+            fileDialogPool.Title = "Ouvrir un pool CSV";
             // 
             // menuStrip1
             // 
-            menuStrip1.Items.AddRange(new ToolStripItem[] { Menu });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { menuToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
-            menuStrip1.Size = new Size(800, 24);
+            menuStrip1.Size = new Size(1394, 24);
             menuStrip1.TabIndex = 6;
             menuStrip1.Text = "menuStrip1";
             // 
-            // Menu
+            // menuToolStripMenuItem
             // 
-            Menu.DropDownItems.AddRange(new ToolStripItem[] { ouvrirUnPoolCsvToolStripMenuItem });
-            Menu.Name = "Menu";
-            Menu.Size = new Size(50, 20);
-            Menu.Text = "Menu";
+            menuToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { ouvrirUnPoolCsvToolStripMenuItem });
+            menuToolStripMenuItem.Name = "menuToolStripMenuItem";
+            menuToolStripMenuItem.Size = new Size(50, 20);
+            menuToolStripMenuItem.Text = "Menu";
             // 
             // ouvrirUnPoolCsvToolStripMenuItem
             // 
             ouvrirUnPoolCsvToolStripMenuItem.Name = "ouvrirUnPoolCsvToolStripMenuItem";
             ouvrirUnPoolCsvToolStripMenuItem.Size = new Size(171, 22);
             ouvrirUnPoolCsvToolStripMenuItem.Text = "Ouvrir un pool csv";
-            ouvrirUnPoolCsvToolStripMenuItem.Click += ouvrirUnPoolCsvToolStripMenuItem_Click;
+            ouvrirUnPoolCsvToolStripMenuItem.Click += OuvrirUnPoolCsvToolStripMenuItem_Click;
             // 
             // listScore
             // 
             listScore.HeaderStyle = ColumnHeaderStyle.Nonclickable;
-            listScore.Location = new Point(22, 75);
+            listScore.Location = new Point(22, 145);
             listScore.Name = "listScore";
-            listScore.Size = new Size(766, 593);
+            listScore.Size = new Size(1360, 665);
             listScore.TabIndex = 7;
             listScore.UseCompatibleStateImageBehavior = false;
             // 
@@ -111,7 +115,27 @@
             txtPool.Name = "txtPool";
             txtPool.Size = new Size(116, 23);
             txtPool.TabIndex = 8;
-            // 
+            //
+            // lblBlesses
+            //
+            lblBlesses.AutoSize = false;
+            lblBlesses.Location = new Point(520, 63);
+            lblBlesses.Name = "lblBlesses";
+            lblBlesses.Size = new Size(316, 36);
+            lblBlesses.TabIndex = 10;
+            lblBlesses.Text = "Blessés (un nom par ligne;\r\nancien en premier, retirer au retour) :";
+            //
+            // txtBlesses
+            //
+            txtBlesses.AcceptsReturn = true;
+            txtBlesses.Location = new Point(845, 29);
+            txtBlesses.Multiline = true;
+            txtBlesses.Name = "txtBlesses";
+            txtBlesses.ScrollBars = ScrollBars.Vertical;
+            txtBlesses.Size = new Size(537, 105);
+            txtBlesses.TabIndex = 11;
+            txtBlesses.WordWrap = false;
+            //
             // lblCalculEnCours
             // 
             lblCalculEnCours.AutoSize = true;
@@ -126,8 +150,10 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 680);
+            ClientSize = new Size(1394, 822);
             Controls.Add(lblCalculEnCours);
+            Controls.Add(txtBlesses);
+            Controls.Add(lblBlesses);
             Controls.Add(txtPool);
             Controls.Add(listScore);
             Controls.Add(btnCalculerScore);
@@ -149,10 +175,12 @@
         private Button btnCalculerScore;
         private OpenFileDialog fileDialogPool;
         private MenuStrip menuStrip1;
-        private ToolStripMenuItem Menu;
+        private ToolStripMenuItem menuToolStripMenuItem;
         private ListView listScore;
         private ToolStripMenuItem ouvrirUnPoolCsvToolStripMenuItem;
         private TextBox txtPool;
+        private Label lblBlesses;
+        private TextBox txtBlesses;
         private Label lblCalculEnCours;
     }
 }

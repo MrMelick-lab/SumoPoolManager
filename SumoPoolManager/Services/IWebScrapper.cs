@@ -4,6 +4,6 @@ namespace SumoPoolManager.Services
 {
     public interface IWebScrapper
     {
-        Task<List<WinnerOnDay>> GetBashoResults(string bashoId, short day);
+        Task<List<BashoDayResults>> GetBashoResults(string bashoId, short day);
     }
 }
