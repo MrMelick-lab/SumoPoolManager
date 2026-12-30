@@ -6,15 +6,12 @@ namespace TestProject
 {
     public class WebScrapperTest
     {
-        private readonly string htmlPageOf202301;
         private readonly IHttpClientFactory httpClientFactory;
         private readonly ILogger<WebScrapper> logger;
         private readonly WebScrapper webScrapper;
-        private HttpClient? httpClient;
 
         public WebScrapperTest()
         {
-            htmlPageOf202301 = File.ReadAllText(Path.Combine(Environment.CurrentDirectory, "202301.html"));
             httpClientFactory = Substitute.For<IHttpClientFactory>();
             logger = Substitute.For<ILogger<WebScrapper>>();
             webScrapper = new WebScrapper(httpClientFactory, logger);
@@ -34,41 +31,38 @@ namespace TestProject
         }
 
         [Fact]
-        public async Task GivenValidArgumentsButEmptyResponse_ShouldReturnEmptyResults()
+        public async Task GivenApiResponse_ShouldReturnCompletedMakuuchiWinnersForEachDay()
         {
-            //Arrange
-            var msgHandler = new MockHttpMessageHandler();
-            var bashoId = "202301";
-            short day = 1;
-            msgHandler.When($"https://sumodb.sumogames.de/Results.aspx?b={bashoId}&d={day}").Respond("text/plain", string.Empty);
-            httpClient = new(msgHandler);
+            var messageHandler = new MockHttpMessageHandler();
+            messageHandler.When("https://www.sumo-api.com/api/basho/202301/torikumi/Makuuchi/1")
+                .Respond("application/json", """{"torikumi":[{"winnerEn":"Takarafuji"},{"winnerEn":"Chiyomaru"},{"winnerEn":""},{"winnerEn":null}]}""");
+            messageHandler.When("https://www.sumo-api.com/api/basho/202301/torikumi/Makuuchi/2")
+                .Respond("application/json", """{"torikumi":[{"winnerEn":"Tsurugisho"}]}""");
+            var httpClient = new HttpClient(messageHandler);
             httpClientFactory.CreateClient("SumoBasho").Returns(httpClient);
 
-            //Act
-            var results = await webScrapper.GetBashoResults(bashoId, day);
+            var results = await webScrapper.GetBashoResults("202301", 2);
 
-            //Assert
-            results.Should().BeEmpty();
+            results.Should().BeEquivalentTo(new List<WinnerOnDay>
+            {
+                new() { Name = "Takarafuji", Day = 1 },
+                new() { Name = "Chiyomaru", Day = 1 },
+                new() { Name = "Tsurugisho", Day = 2 }
+            });
         }
 
         [Fact]
-        public async Task GivenValidArgumentsAndResponse_ShouldReturnValidResults()
+        public async Task GivenApiResponseWithoutMatches_ShouldReturnEmptyResults()
         {
-            //Arrange
-            var msgHandler = new MockHttpMessageHandler();
-            var bashoId = "202301";
-            short day = 1;
-            msgHandler.When($"https://sumodb.sumogames.de/Results.aspx?b={bashoId}&d={day}").Respond("text/plain", htmlPageOf202301);
-            httpClient = new(msgHandler);
+            var messageHandler = new MockHttpMessageHandler();
+            messageHandler.When("https://www.sumo-api.com/api/basho/202301/torikumi/Makuuchi/1")
+                .Respond("application/json", """{"torikumi":[]}""");
+            var httpClient = new HttpClient(messageHandler);
             httpClientFactory.CreateClient("SumoBasho").Returns(httpClient);
-            using var expectedResultStream = File.OpenRead(Path.Combine(Environment.CurrentDirectory, "results202301day1.json"));
-            var expectedResults = await JsonSerializer.DeserializeAsync<List<WinnerOnDay>>(expectedResultStream);
 
-            //Act
-            var results = await webScrapper.GetBashoResults(bashoId, day);
+            var results = await webScrapper.GetBashoResults("202301", 1);
 
-            //Assert
-            results.Should().BeEquivalentTo(expectedResults);
+            results.Should().BeEmpty();
         }
     }
 }

@@ -18,12 +18,12 @@ namespace SumoPoolManager.Services
         }
 
         /// <summary>
-        /// This function takes a list of Participants, a bashoId (which identifies a sumo wrestling tournament), and a day (between 1 and 15), and calculates the scores of the participants up to and including the selected day.
+        /// Calculates participant scores using results through the specified tournament day.
         /// </summary>
-        /// <param name="participantsWithoutScore">The pool particiants who have not their scores calculated yet</param>
-        /// <param name="bashoId">The identifier of a sumo wrestling tournament with format YYYYMM. So the basho of new year basho of 2023 wich happens in januray have the id 202301</param>
-        /// <param name="day">Between 1 and 15, the last of score calculation</param>
-        /// <returns>The participants with their scores calculated</returns>
+        /// <param name="participantsWithoutScore">The pool participants to score.</param>
+        /// <param name="bashoId">The tournament identifier in YYYYMM format.</param>
+        /// <param name="day">The last tournament day to calculate, from 1 to 15.</param>
+        /// <returns>The participants with their scores updated through the selected day.</returns>
         public async Task<List<Participant>> CalculateScoreForPoolUntilSelectedDay(List<Participant> participantsWithoutScore, string bashoId, short day)
         {
             var scoreParticipant = new List<Participant>();
@@ -37,15 +37,15 @@ namespace SumoPoolManager.Services
 
             scoreParticipant = participantsWithoutScore;
 
-            for (short i = 1; i <= day; i++)
+            for (short currentDay = 1; currentDay <= day; currentDay++)
             {
-                _logger.LogInformation("Day: {i}", i);
+                _logger.LogInformation("Day: {Day}", currentDay);
                 foreach (var participant in scoreParticipant)
                 {
-                    participant.Score += GetScoreForTheDayForParticipant(results, i, participant);
-                    _logger.LogInformation("Participant {participant.Name}'s score is {participant.Score} so far on day {i}", participant.Name, participant.Score, i);
+                    participant.Score += GetScoreForTheDayForParticipant(results, currentDay, participant);
+                    _logger.LogInformation("Participant {ParticipantName}'s score is {Score} so far on day {Day}", participant.Name, participant.Score, currentDay);
                 }
-                _logger.LogInformation("End of day: {i}", i);
+                _logger.LogInformation("End of day: {Day}", currentDay);
             }
 
             return scoreParticipant;
