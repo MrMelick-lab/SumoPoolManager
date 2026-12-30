@@ -4,11 +4,13 @@ using CsvHelper;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using CsvHelper.Configuration;
+using System.ComponentModel;
 
 namespace SumoPoolUI
 {
     public partial class frmManagePool : Form
     {
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Pool? Pool { get; set; } = new();
 
         private readonly IScoreCalculator ScoreCalculator;
