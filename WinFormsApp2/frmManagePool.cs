@@ -44,12 +44,12 @@ namespace SumoPoolUI
             {
                 AddItem(particiant.Name, particiant.Score, particiant.Rikishis);
                 var listofRikishiNames = particiant.Rikishis.Select(r => r.NameAndScore);
-                listofRikishiNames = listofRikishiNames.OrderBy(r => r);
+                listofRikishiNames = listofRikishiNames.Order();
                 var rikishisNameAndScores = string.Join(", ", listofRikishiNames);
                 records.Add(new() { Name = particiant.Name, Score = particiant.Score, RikihisNameAndScores = rikishisNameAndScores });
             }
             listScore.Refresh();
-            var config = new CsvConfiguration(CultureInfo.InvariantCulture);
+            CsvConfiguration config = new(CultureInfo.InvariantCulture);
             await using (StreamWriter writer = new(".\\resultatPool.csv"))
             await using (CsvWriter csv = new(writer, config))
             {
@@ -64,7 +64,7 @@ namespace SumoPoolUI
             var item = new ListViewItem(name);
             item.SubItems.Add(score.ToString());
             var listofRikishiNames = rikishis.Select(r => r.NameAndScore);
-            listofRikishiNames = listofRikishiNames.OrderBy(r => r);
+            listofRikishiNames = listofRikishiNames.Order();
             item.SubItems.Add(string.Join(", ", listofRikishiNames));
             listScore.Items.Add(item);
         }
@@ -107,7 +107,7 @@ namespace SumoPoolUI
             if(!ValidPoolId().IsMatch(txtPool.Text))
                 result.Messages.Add("Veuilez entrer un identifiant de pool valide soit annéjour genre 202309 pour le pool de sepemtre 2023");
 
-            if (Pool == null || (!Pool.Participants.Any()))
+            if (Pool?.Participants.Count <= 0)
                 result.Messages.Add("Veuillez sélection un fichier csv qui contient au moins un participant");
 
             if(cboJour.SelectedItem is null)
