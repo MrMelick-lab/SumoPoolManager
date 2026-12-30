@@ -197,7 +197,7 @@ namespace TestProject
         }
 
         [Fact]
-        public async Task GivenFirstReplacementAlreadyInStartingLineup_ShouldUseSecondReplacement()
+        public async Task GivenReplacementIsMaegashira12To17Selection_ShouldUseSecondReplacement()
         {
             var participant = new Participant
             {
@@ -205,8 +205,8 @@ namespace TestProject
                 Rikishis =
                 [
                     new() { Name = "Injured" },
-                    new() { Name = "AlreadySelected" },
-                    new() { Name = "AlreadySelected", IsReplacement = true },
+                    new() { Name = "Maegashira12To17" },
+                    new() { Name = "Maegashira12To17", IsReplacement = true },
                     new() { Name = "NextReplacement", IsReplacement = true }
                 ]
             };
@@ -217,7 +217,7 @@ namespace TestProject
                     Day = 1,
                     HasSchedule = true,
                     Winners = ["NextReplacement"],
-                    RikishisPresent = ["AlreadySelected", "NextReplacement"]
+                    RikishisPresent = ["Maegashira12To17", "NextReplacement"]
                 }
             ]);
 
@@ -228,6 +228,83 @@ namespace TestProject
             participant.Rikishis[0].Score.Should().Be(0);
             participant.Rikishis[2].Score.Should().Be(0);
             participant.Rikishis[3].Score.Should().Be(1);
+            participant.SubstitutionDetails.Should().Equal(
+                "Remplaçant Maegashira12To17 écarté : il figure déjà dans les choix principaux",
+                "Je remplace Injured par NextReplacement : son total de 1 point est compté");
+        }
+
+        [Fact]
+        public async Task GivenReplacementWasChosenTwice_ShouldDiscardBothDuplicateEntries()
+        {
+            var participant = new Participant
+            {
+                Name = "Participant",
+                Rikishis =
+                [
+                    new() { Name = "Injured" },
+                    new() { Name = "RepeatedReplacement", IsReplacement = true },
+                    new() { Name = " repeatedreplacement ", IsReplacement = true }
+                ]
+            };
+            _webScrapper.GetBashoResults("202301", 1).Returns(
+            [
+                new()
+                {
+                    Day = 1,
+                    HasSchedule = true,
+                    Winners = ["RepeatedReplacement"],
+                    RikishisPresent = ["RepeatedReplacement"]
+                }
+            ]);
+
+            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay(
+                [participant], "202301", 1, ["Injured"]);
+
+            results[0].Score.Should().Be(0);
+            participant.Rikishis[0].Score.Should().Be(0);
+            participant.Rikishis[1].Score.Should().Be(0);
+            participant.Rikishis[2].Score.Should().Be(0);
+            participant.SubstitutionDetails.Should().Equal(
+                "Remplaçant RepeatedReplacement écarté : il a été choisi deux fois",
+                "Aucun remplaçant disponible pour Injured");
+        }
+
+        [Fact]
+        public async Task GivenFirstReplacementIsInjured_ShouldUseSecondReplacement()
+        {
+            var participant = new Participant
+            {
+                Name = "Participant",
+                Rikishis =
+                [
+                    new() { Name = "Injured" },
+                    new() { Name = "Healthy" },
+                    new() { Name = "FirstReplacement", IsReplacement = true },
+                    new() { Name = "SecondReplacement", IsReplacement = true }
+                ]
+            };
+            _webScrapper.GetBashoResults("202301", 2).Returns(
+            [
+                new() { Day = 1, Winners = ["Injured", "SecondReplacement"] },
+                new()
+                {
+                    Day = 2,
+                    HasSchedule = true,
+                    Winners = ["SecondReplacement"],
+                    RikishisPresent = ["Healthy", "FirstReplacement", "SecondReplacement"]
+                }
+            ]);
+
+            var results = await _scoreCalculator.CalculateScoreForPoolUntilSelectedDay(
+                [participant], "202301", 2, ["Injured", "FirstReplacement"]);
+
+            results[0].Score.Should().Be(2);
+            participant.Rikishis[0].Score.Should().Be(0);
+            participant.Rikishis[2].Score.Should().Be(0);
+            participant.Rikishis[3].Score.Should().Be(2);
+            participant.SubstitutionDetails.Should().Equal(
+                "Remplaçant FirstReplacement écarté : il est blessé",
+                "Je remplace Injured par SecondReplacement : son total de 2 points est compté");
         }
 
         [Fact]
