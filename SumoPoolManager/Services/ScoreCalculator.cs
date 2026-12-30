@@ -85,6 +85,14 @@ namespace SumoPoolManager.Services
             var starters = participant.Rikishis.Where(rikishi => !rikishi.IsReplacement).ToList();
             var replacements = participant.Rikishis.Where(rikishi => rikishi.IsReplacement).Take(2).ToList();
             var starterNames = starters.Select(rikishi => rikishi.Name.Trim()).ToHashSet(StringComparer.InvariantCultureIgnoreCase);
+            var injuredNames = injuredRikishiChronological
+                .Select(name => name.Trim())
+                .ToHashSet(StringComparer.InvariantCultureIgnoreCase);
+            var duplicateReplacementNames = replacements
+                .GroupBy(replacement => replacement.Name.Trim(), StringComparer.InvariantCultureIgnoreCase)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key)
+                .ToHashSet(StringComparer.InvariantCultureIgnoreCase);
             var usedReplacements = new HashSet<Rikishi>();
             var injuredStarters = new List<Rikishi>();
             var matchedInjuredStarters = new HashSet<Rikishi>();
@@ -97,12 +105,35 @@ namespace SumoPoolManager.Services
                     injuredStarters.Add(injuredStarter);
             }
 
+            if (injuredStarters.Count > 0)
+            {
+                var reportedReplacementIssues = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
+                foreach (var candidate in replacements)
+                {
+                    var candidateName = candidate.Name.Trim();
+                    var exclusionReason = duplicateReplacementNames.Contains(candidateName)
+                        ? "il a été choisi deux fois"
+                        : starterNames.Contains(candidateName)
+                            ? "il figure déjà dans les choix principaux"
+                            : injuredNames.Contains(candidateName)
+                                ? "il est blessé"
+                                : candidate.DayOfEntry > day
+                                    ? "il n'est pas encore entré dans le tournoi"
+                                    : null;
+
+                    if (exclusionReason is not null && reportedReplacementIssues.Add(candidateName))
+                        participant.SubstitutionDetails.Add($"Remplaçant {candidateName} écarté : {exclusionReason}");
+                }
+            }
+
             foreach (var starter in injuredStarters)
             {
                 var replacement = replacements.FirstOrDefault(candidate =>
                     !usedReplacements.Contains(candidate)
                     && candidate.DayOfEntry <= day
-                    && !starterNames.Contains(candidate.Name.Trim()));
+                    && !starterNames.Contains(candidate.Name.Trim())
+                    && !injuredNames.Contains(candidate.Name.Trim())
+                    && !duplicateReplacementNames.Contains(candidate.Name.Trim()));
                 if (replacement is null)
                 {
                     participant.SubstitutionDetails.Add($"Aucun remplaçant disponible pour {starter.Name}");
