@@ -31,7 +31,7 @@
 
 SumoPoolManager calculates pool scores through a selected day of a basho tournament. Participants choose rikishi, and the application combines their selections with the daily Makuuchi bout results from the Sumo API.
 
-The solution includes a console application for JSON pool files and a Windows Forms application for CSV pool files. It also supports replacement rikishi and manually entered injuries, and can export the final ranking as CSV or text.
+The solution includes a plain .NET 10 class library that contains the pool models and score-calculation services, and a Windows Forms application for CSV pool files. It also supports replacement rikishi and manually entered injuries, and can export the final ranking as CSV or text.
 
 
 
@@ -44,12 +44,12 @@ The solution includes a console application for JSON pool files and a Windows Fo
 
 ### Latest Update
 
-The latest commit is [`c56e2a0`](https://github.com/MrMelick-lab/SumoPoolManager/commit/c56e2a03bf6d8f1bdcdd22ddc526a6cee109f9bf), **Changement site pour api (#2)**. It replaces HTML scraping with the Sumo API, upgrades the solution to .NET 10, adds injured-rikishi entry and replacement handling, and adds short and long text exports.
+The latest update replaces HTML scraping with the Sumo API, upgrades the solution to .NET 10, adds injured-rikishi entry and replacement handling, adds short and long text exports, and converts `SumoPoolManager` from a console tool to a reusable class library.
 
 <!-- GETTING STARTED -->
 ## Getting Started
 
-Follow these steps to build and run SumoPoolManager locally.
+Follow these steps to build SumoPoolManager locally.
 
 ### Prerequisites
 
@@ -66,32 +66,28 @@ Follow these steps to build and run SumoPoolManager locally.
 2. Open `SumoPoolManager.sln` in Visual Studio.
 3. Restore dependencies and build the solution.
 
-Run the console application with:
+Build the class library with:
 
 ```sh
-dotnet run --project SumoPoolManager/SumoPoolManager.csproj -- <pool-json-path> <day>
+dotnet build SumoPoolManager/SumoPoolManager.csproj
 ```
 
-Set `<day>` from `1` to `15`.
+The build produces `SumoPoolManager.dll` under the library project's `bin` directory.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- USAGE EXAMPLES -->
 ## Usage
 
-The console application requires a JSON pool file and a tournament day from 1 to 15:
+The Windows Forms application is the graphical frontend for the library. It accepts a CSV pool file and lets you calculate scores through a tournament day from 1 to 15.
 
-```sh
-dotnet run --project SumoPoolManager/SumoPoolManager.csproj -- SumoPoolManager/SamplePool202301.json 15
-```
-
-`TimestampId` is the basho identifier in `YYYYMM` format. For example, the January 2023 basho uses `202301`.
+`TimestampId` is the basho identifier in `YYYYMM` format. For example, the January 2023 basho uses `202301`. Library consumers can also deserialize pool data using the `Pool` model and the JSON structure below.
 
 The Windows Forms application can open a CSV pool, calculate a score through the selected day, enter injured rikishi chronologically, and export the results as short or long text files. It also writes `resultatPool.csv` after calculation.
 
 The pool CSV import supports up to two replacement rikishi per participant (the `RikishiReplacement1` and `RikishiReplacement2` columns). For absent starters on the selected day, the first replacement is assigned to the first absent starter in the starting lineup, then the second replacement to the next absent starter. A replacement already in the starting lineup cannot be used again. If more than two starters are absent, the remaining starters keep their own scores. Substitution details are shown in the results and included in `resultatPool.csv`. JSON pools can use the same rule by adding replacement entries to `Rikishis` and setting `IsReplacement` to `true` on each one.
 
-Example JSON schema for the console input file:
+Example JSON schema for a library `Pool` model:
 
 ```json
 {
