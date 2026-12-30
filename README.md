@@ -29,47 +29,71 @@
 <!-- ABOUT THE PROJECT -->
 ## About SumoPoolManager
 
-This console app is used to calculate the scores up to a day of the basho of participants of a pool during a basho tournament. Each of the participants chooses rikishis and the program to calculate for each day their scores. 
+SumoPoolManager calculates pool scores through a selected day of a basho tournament. Participants choose rikishi, and the application combines their selections with the daily Makuuchi bout results from the Sumo API.
 
-This project was built to test some of .net 7 new features and to automate a tedious task.
+The solution includes a console application for JSON pool files and a Windows Forms application for CSV pool files. It also supports replacement rikishi and manually entered injuries, and can export the final ranking as CSV or text.
 
 
 
 ### Built With
 
-[![dotnet][dotnet.com]][dotnet-url]
-[![HtmlAgilityPack][HtmlAgilityPack-logo]][HtlmlAgilityPack-url]
+- [.NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+- [Windows Forms](https://learn.microsoft.com/dotnet/desktop/winforms/) for the graphical interface
+- [CsvHelper](https://joshclose.github.io/CsvHelper/) for CSV imports and exports
+- [Sumo API](https://www.sumo-api.com/api-guide) for tournament results
+
+### Latest Update
+
+The latest commit is [`c56e2a0`](https://github.com/MrMelick-lab/SumoPoolManager/commit/c56e2a03bf6d8f1bdcdd22ddc526a6cee109f9bf), **Changement site pour api (#2)**. It replaces HTML scraping with the Sumo API, upgrades the solution to .NET 10, adds injured-rikishi entry and replacement handling, and adds short and long text exports.
 
 <!-- GETTING STARTED -->
 ## Getting Started
 
-This is an example of how you may give instructions on setting up your project locally.
-To get a local copy up and running follow these simple example steps.
+Follow these steps to build and run SumoPoolManager locally.
 
 ### Prerequisites
-* [dotnet 7 sdk](https://dotnet.microsoft.com/en-us/download/dotnet/7.0)
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+- Windows 10 or later for `WinFormsApp2`
+- Visual Studio or another compatible .NET 10 development environment
 
 ### Installation
 
-_Below is an example of how you can instruct your audience on installing and setting up your app. This template doesn't rely on any external dependencies or services._
-
-1.  Clone the repo
+1. Clone the repository:
    ```sh
    git clone https://github.com/MrMelick-lab/SumoPoolManager.git
    ```
-2. Open the solution (.sln file) with Visual Studio
+2. Open `SumoPoolManager.sln` in Visual Studio.
+3. Restore dependencies and build the solution.
+
+Run the console application with:
+
+```sh
+dotnet run --project SumoPoolManager/SumoPoolManager.csproj -- <pool-json-path> <day>
+```
+
+Set `<day>` from `1` to `15`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- USAGE EXAMPLES -->
 ## Usage
 
-To use give a valid path to a json file describing the Pool and the day up to calculate the score, it goes from 1 to 15.
-The timestamp id is the identifier of a sumo wrestling tournament with the format YYYYMM. So the basho of new year basho of 2023 wich happens in januray have the id 202301
+The console application requires a JSON pool file and a tournament day from 1 to 15:
+
+```sh
+dotnet run --project SumoPoolManager/SumoPoolManager.csproj -- SumoPoolManager/SamplePool202301.json 15
+```
+
+`TimestampId` is the basho identifier in `YYYYMM` format. For example, the January 2023 basho uses `202301`.
+
+The Windows Forms application can open a CSV pool, calculate a score through the selected day, enter injured rikishi chronologically, and export the results as short or long text files. It also writes `resultatPool.csv` after calculation.
 
 The pool CSV import supports up to two replacement rikishi per participant (the `RikishiReplacement1` and `RikishiReplacement2` columns). For absent starters on the selected day, the first replacement is assigned to the first absent starter in the starting lineup, then the second replacement to the next absent starter. A replacement already in the starting lineup cannot be used again. If more than two starters are absent, the remaining starters keep their own scores. Substitution details are shown in the results and included in `resultatPool.csv`. JSON pools can use the same rule by adding replacement entries to `Rikishis` and setting `IsReplacement` to `true` on each one.
 
-json schema for the input file in argument:
+Example JSON schema for the console input file:
+
+```json
 {
   "type": "object",
   "properties": {
@@ -114,6 +138,7 @@ json schema for the input file in argument:
     "Participants"
   ]
 }
+```
 
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -122,10 +147,13 @@ json schema for the input file in argument:
 
 <!-- ROADMAP -->
 ## Roadmap
-- [ ] Add GUI
-- [ ] Add file exportation of the result
+- [x] Add a Windows Forms GUI
+- [x] Export results as CSV
+- [x] Add short and long text result exports
+- [ ] Extend GUI pool creation and editing workflows
+- [ ] Add automated CI and release packages
 
-See the [open issues](https://github.com/othneildrew/Best-README-Template/issues) for a full list of proposed features (and known issues).
+See the [open issues](https://github.com/MrMelick-lab/SumoPoolManager/issues) for proposed features and known issues.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -161,7 +189,7 @@ Distributed under the MIT License.
 <!-- CONTACT -->
 ## Contact
 
-Project Link: [https://github.com/your_username/repo_name](https://github.com/your_username/repo_name)
+Project Link: [https://github.com/MrMelick-lab/SumoPoolManager](https://github.com/MrMelick-lab/SumoPoolManager)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -170,35 +198,11 @@ Project Link: [https://github.com/your_username/repo_name](https://github.com/yo
 <!-- ACKNOWLEDGMENTS -->
 ## Acknowledgments
 
-Use this space to list resources you find helpful and would like to give credit to. I've included a few of my favorites to kick things off!
+Project resources:
 
-* [Choose an Open Source License](https://choosealicense.com)
-* [GitHub Emoji Cheat Sheet](https://www.webpagefx.com/tools/emoji-cheat-sheet)
-* [Malven's Flexbox Cheatsheet](https://flexbox.malven.co/)
-* [Malven's Grid Cheatsheet](https://grid.malven.co/)
-* [Img Shields](https://shields.io)
-* [GitHub Pages](https://pages.github.com)
-* [Font Awesome](https://fontawesome.com)
-* [React Icons](https://react-icons.github.io/react-icons/search)
+* [.NET](https://dotnet.microsoft.com/) and Windows Forms
+* [Sumo API](https://www.sumo-api.com/)
+* [CsvHelper](https://joshclose.github.io/CsvHelper/)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- MARKDOWN LINKS & IMAGES -->
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
-[contributors-shield]: https://img.shields.io/github/contributors/othneildrew/Best-README-Template.svg?style=for-the-badge
-[contributors-url]: https://github.com/othneildrew/Best-README-Template/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/othneildrew/Best-README-Template.svg?style=for-the-badge
-[forks-url]: https://github.com/othneildrew/Best-README-Template/network/members
-[stars-shield]: https://img.shields.io/github/stars/othneildrew/Best-README-Template.svg?style=for-the-badge
-[stars-url]: https://github.com/othneildrew/Best-README-Template/stargazers
-[issues-shield]: https://img.shields.io/github/issues/othneildrew/Best-README-Template.svg?style=for-the-badge
-[issues-url]: https://github.com/othneildrew/Best-README-Template/issues
-[license-shield]: https://img.shields.io/github/license/othneildrew/Best-README-Template.svg?style=for-the-badge
-[license-url]: https://github.com/othneildrew/Best-README-Template/blob/master/LICENSE.txt
-[dotnet-url]: https://dotnet.microsoft.com/en-us/
-[dotnet.com]:https://raw.githubusercontent.com/dotnet/brand/29878855347e055ff15675471f7043fda3e92cea/logo/dotnet-logo.svg
-[HtlmlAgilityPack-url]: https://html-agility-pack.net/
-[HtmlAgilityPack-logo]: https://z2c2b4z9.stackpathcdn.com/images/logo256X256.png
 
