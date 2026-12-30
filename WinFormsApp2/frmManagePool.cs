@@ -14,10 +14,21 @@ namespace SumoPoolUI
         public Pool? Pool { get; set; } = new();
 
         private readonly IScoreCalculator ScoreCalculator;
+        private readonly ToolStripMenuItem exportShortResultsMenuItem;
+        private readonly ToolStripMenuItem exportLongResultsMenuItem;
+        private List<Records> lastResults = new();
+
         public frmManagePool(IScoreCalculator scoreCalculator)
         {
             InitializeComponent();
             ScoreCalculator = scoreCalculator;
+            exportShortResultsMenuItem = new("Exporter les résultats (format court)...") { Enabled = false };
+            exportShortResultsMenuItem.Click += ExportShortResultsAsText_Click;
+            exportLongResultsMenuItem = new("Exporter les résultats (format long)...") { Enabled = false };
+            exportLongResultsMenuItem.Click += ExportLongResultsAsText_Click;
+            Menu.DropDownItems.Add(new ToolStripSeparator());
+            Menu.DropDownItems.Add(exportShortResultsMenuItem);
+            Menu.DropDownItems.Add(exportLongResultsMenuItem);
             listScore.View = View.Details; // Display items in a grid
             listScore.Columns.Add("Name", 120);
             listScore.Columns.Add("Score", 50);
@@ -35,6 +46,9 @@ namespace SumoPoolUI
             }
             Cursor = Cursors.WaitCursor;
             lblCalculEnCours.Visible = true;
+            lastResults.Clear();
+            exportShortResultsMenuItem.Enabled = false;
+            exportLongResultsMenuItem.Enabled = false;
             Pool.TimestampId = txtPool.Text;
             var resultatsNotOrdrered = await ScoreCalculator.CalculateScoreForPoolUntilSelectedDay(
                 Pool.Participants,
@@ -59,10 +73,66 @@ namespace SumoPoolUI
             {
                 csv.WriteRecords(records);
             }
+            lastResults = records;
+            exportShortResultsMenuItem.Enabled = lastResults.Count > 0;
+            exportLongResultsMenuItem.Enabled = lastResults.Count > 0;
             Cursor = Cursors.Default;
             lblCalculEnCours.Visible = false;
 
         }
+
+        private void ExportShortResultsAsText_Click(object? sender, EventArgs e) => ExportResultsAsText(shortFormat: true);
+
+        private void ExportLongResultsAsText_Click(object? sender, EventArgs e) => ExportResultsAsText(shortFormat: false);
+
+        private void ExportResultsAsText(bool shortFormat)
+        {
+            if (lastResults.Count == 0)
+                return;
+
+            using var saveDialog = new SaveFileDialog
+            {
+                Title = shortFormat ? "Exporter les résultats (format court)" : "Exporter les résultats (format long)",
+                Filter = "Fichier texte (*.txt)|*.txt",
+                DefaultExt = "txt",
+                AddExtension = true,
+                OverwritePrompt = true,
+                FileName = $"resultatPool_{Pool?.TimestampId}_jour{cboJour.SelectedItem}{(shortFormat ? "_court" : string.Empty)}.txt"
+            };
+
+            if (saveDialog.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            var headers = shortFormat
+                ? new[] { "Participant", "Score" }
+                : new[] { "Participant", "Score", "Rikishi", "Remplacements" };
+            var rows = lastResults.Select(result => shortFormat
+                ? new[] { result.Name, result.Score.ToString(CultureInfo.InvariantCulture) }
+                : new[]
+                {
+                    result.Name,
+                    result.Score.ToString(CultureInfo.InvariantCulture),
+                    result.RikihisNameAndScores,
+                    result.Substitutions
+                }).ToList();
+            var widths = Enumerable.Range(0, headers.Length)
+                .Select(column => Math.Max(headers[column].Length, rows.Max(row => row[column].Length)))
+                .ToArray();
+            var separator = "+" + string.Join("+", widths.Select(width => new string('-', width + 2))) + "+";
+            var builder = new System.Text.StringBuilder();
+            builder.AppendLine($"Pool {Pool?.TimestampId} - Jour {cboJour.SelectedItem}");
+            builder.AppendLine();
+            builder.AppendLine(separator);
+            builder.AppendLine("| " + string.Join(" | ", headers.Select((header, column) => header.PadRight(widths[column]))) + " |");
+            builder.AppendLine(separator);
+            foreach (var row in rows)
+                builder.AppendLine("| " + string.Join(" | ", row.Select((value, column) => value.PadRight(widths[column]))) + " |");
+            builder.AppendLine(separator);
+
+            File.WriteAllText(saveDialog.FileName, builder.ToString(), System.Text.Encoding.UTF8);
+            MessageBox.Show(this, "Le résultat a été exporté.", "Export terminé", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
         private void AddItem(string name, int score, List<Rikishi> rikishis, string substitutions = "")
         {
             var item = new ListViewItem(name);
@@ -82,6 +152,9 @@ namespace SumoPoolUI
                 using var csv = new CsvReader(poolStream, CultureInfo.InvariantCulture);
                 var records = csv.GetRecords<CsvRecords>().ToList();
                 Pool = new();
+                lastResults.Clear();
+                exportShortResultsMenuItem.Enabled = false;
+                exportLongResultsMenuItem.Enabled = false;
                 listScore.Items.Clear();
                 foreach (var record in records)
                 {

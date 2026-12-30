@@ -71,14 +71,16 @@
             // 
             // fileDialogPool
             // 
-            fileDialogPool.FileName = "fileDialogPool";
+            fileDialogPool.DefaultExt = "csv";
+            fileDialogPool.Filter = "Fichiers CSV (*.csv)|*.csv";
+            fileDialogPool.Title = "Ouvrir un pool CSV";
             // 
             // menuStrip1
             // 
             menuStrip1.Items.AddRange(new ToolStripItem[] { Menu });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
-            menuStrip1.Size = new Size(800, 24);
+            menuStrip1.Size = new Size(1394, 24);
             menuStrip1.TabIndex = 6;
             menuStrip1.Text = "menuStrip1";
             // 
@@ -101,7 +103,7 @@
             listScore.HeaderStyle = ColumnHeaderStyle.Nonclickable;
             listScore.Location = new Point(22, 75);
             listScore.Name = "listScore";
-            listScore.Size = new Size(766, 593);
+            listScore.Size = new Size(1360, 735);
             listScore.TabIndex = 7;
             listScore.UseCompatibleStateImageBehavior = false;
             // 
@@ -126,7 +128,7 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 680);
+            ClientSize = new Size(1394, 822);
             Controls.Add(lblCalculEnCours);
             Controls.Add(txtPool);
             Controls.Add(listScore);
