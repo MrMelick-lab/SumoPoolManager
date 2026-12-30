@@ -21,6 +21,7 @@ namespace SumoPoolUI
         public FrmManagePool(IScoreCalculator scoreCalculator)
         {
             InitializeComponent();
+            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? System.Drawing.SystemIcons.Application;
             ScoreCalculator = scoreCalculator;
             exportShortResultsMenuItem = new("Exporter les résultats (format court)...") { Enabled = false };
             exportShortResultsMenuItem.Click += ExportShortResultsAsText_Click;
